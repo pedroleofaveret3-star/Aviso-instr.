@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>Cirurgias</title>
+
+  <!-- ── Atalho tela inicial iOS ── -->
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="Cirurgias"/>
+
+  <!-- ── Atalho tela inicial Android ── -->
+  <meta name="theme-color" content="#1a6fc4"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="application-name" content="Cirurgias"/>
+
+  <!-- ── Ícone (hospital azul em SVG inline como data URL) ── -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%231a6fc4'/%3E%3Ctext x='96' y='130' font-size='110' text-anchor='middle'%3E🏥%3C/text%3E%3C/svg%3E"/>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%231a6fc4'/%3E%3Ctext x='96' y='130' font-size='110' text-anchor='middle'%3E🏥%3C/text%3E%3C/svg%3E"/>
+
+  <!-- ── Web App Manifest (inline) ── -->
+  <script>
+    const manifest = {
+      name: "Cirurgias → Instrumentadora",
+      short_name: "Cirurgias",
+      start_url: "./",
+      display: "standalone",
+      background_color: "#f0f4f8",
+      theme_color: "#1a6fc4",
+      icons: [{
+        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%231a6fc4'/%3E%3Ctext x='96' y='130' font-size='110' text-anchor='middle'%3E🏥%3C/text%3E%3C/svg%3E",
+        sizes: "192x192", type: "image/svg+xml"
+      }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+    const url  = URL.createObjectURL(blob);
+    const link = document.createElement('link');
+    link.rel = 'manifest'; link.href = url;
+    document.currentScript.after(link);
+  </script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    :root{
+      --bg:#f0f4f8;
+      --surf:#ffffff;
+      --card:#ffffff;
+      --bdr:#d1dce8;
+      --acc:#1a6fc4;
+      --accdim:#1a6fc412;
+      --txt:#1a2535;
+      --mut:#6b7f96;
+      --grn:#0e7a4f;
+      --grndim:#0e7a4f10;
+      --wrn:#b45309;
+      --red:#c0392b;
+    }
+    body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;font-size:15px;min-height:100vh}
+
+    header{background:var(--acc);padding:14px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px #0003}
+    header h1{font-size:14px;font-weight:700;color:#fff}
+    header p{font-size:11px;color:#ffffffbb;margin-top:2px}
+
+    main{max-width:660px;margin:0 auto;padding:16px 14px 52px;display:flex;flex-direction:column;gap:12px}
+
+    .card{background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:18px;box-shadow:0 1px 5px #00000009}
+    .card-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);padding-bottom:11px;border-bottom:1px solid var(--bdr);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+    .badge{background:var(--accdim);color:var(--acc);border-radius:20px;padding:2px 9px;font-size:10px;font-weight:700;border:1px solid #1a6fc422}
+
+    label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:5px}
+    input,textarea{background:#f8fafc;border:1.5px solid var(--bdr);border-radius:8px;color:var(--txt);padding:11px 13px;font-size:15px;font-family:inherit;width:100%;outline:none;transition:border-color .15s,background .15s}
+    input:focus,textarea:focus{border-color:var(--acc);background:#fff}
+    textarea{resize:vertical;line-height:1.85;min-height:200px;font-size:14px}
+
+    .btn{border:none;border-radius:9px;padding:15px 18px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;width:100%;transition:opacity .15s;margin-top:10px;letter-spacing:.01em}
+    .btn:active{opacity:.78}
+    .btn:disabled{opacity:.35;cursor:default}
+    .btn-blue{background:var(--acc);color:#fff;box-shadow:0 2px 8px #1a6fc428}
+    .btn-outline{background:#fff;color:var(--acc);border:1.5px solid var(--acc)}
+    .btn-green{background:#128C7E;color:#fff;box-shadow:0 2px 8px #128c7e28}
+    .btn-gray{background:#f0f4f8;color:var(--txt);border:1.5px solid var(--bdr)}
+
+    .or-divider{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--mut);font-size:12px}
+    .or-divider::before,.or-divider::after{content:'';flex:1;height:1px;background:var(--bdr)}
+
+    .alert{padding:12px 14px;border-radius:9px;font-size:13px;margin-bottom:12px;line-height:1.65}
+    .alert-blue{background:#e8f1fb;color:#1a4f8a;border:1px solid #c0d8f5}
+    .alert-red{background:#fdf0ef;color:#c0392b;border:1px solid #f5c0ba}
+    .alert-green{background:#edfaf5;color:#0e7a4f;border:1px solid #a3dfc5}
+
+    .day-block{background:#f8fafc;border:1.5px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:10px;transition:opacity .2s}
+    .day-block.off{opacity:.32}
+    .day-hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:11px;border-bottom:1px solid var(--bdr)}
+    .day-date{font-size:18px;font-weight:700;color:var(--acc)}
+    .day-dia{font-size:13px;color:var(--mut);font-weight:600}
+    .tog{margin-left:auto;padding:6px 13px;border-radius:7px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;border:1.5px solid}
+    .tog.on{background:var(--grndim);color:var(--grn);border-color:#0e7a4f35}
+    .tog.off{background:#f0f4f8;color:var(--mut);border-color:var(--bdr)}
+    }
+    .prev-box{background:#fff;border:1px solid var(--bdr);border-radius:8px;padding:11px 13px;margin-top:10px;font-size:13px;line-height:2;color:var(--mut)}
+
+    .settings-link{font-size:12px;color:var(--mut);text-align:center;cursor:pointer;margin-top:10px;text-decoration:underline}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:24px">🏥</span>
+  <div>
+    <h1>Cirurgias → Instrumentadora</h1>
+    <p id="hdr-sub">Agenda via OneDrive</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- ══ SETUP ══ -->
+  <div id="setup" class="card">
+    <div class="card-title"><span class="badge">config</span> Configuração</div>
+
+    <div class="alert alert-blue" style="margin-bottom:16px">
+      <b>Como obter o link do OneDrive:</b><br>
+      1. Abra o OneDrive → localize <b>Cirurgias Pedro</b><br>
+      2. Toque em ··· → <b>Compartilhar</b><br>
+      3. Defina <b>Qualquer pessoa com o link</b><br>
+      4. Copie e cole abaixo
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label>Link OneDrive</label>
+      <input id="cfg-url" type="url" placeholder="https://1drv.ms/x/s!..." autocorrect="off" spellcheck="false"/>
+    </div>
+    <div style="margin-bottom:12px">
+      <label>Nome da instrumentadora</label>
+      <input id="cfg-nome" type="text" value="Luciana"/>
+    </div>
+    <div style="margin-bottom:4px">
+      <label>WhatsApp dela (opcional)</label>
+      <input id="cfg-tel" type="tel" placeholder="21 9XXXX-XXXX"/>
+    </div>
+    <button class="btn btn-blue" onclick="saveConfig()">💾 Salvar configuração</button>
+  </div>
+
+  <!-- ══ MAIN ══ -->
+  <div id="main" class="hidden">
+
+    <!-- Buscar planilha -->
+    <div class="card">
+      <div class="card-title"><span class="badge">01</span> Planilha</div>
+      <div id="fetch-status"></div>
+
+      <button class="btn btn-blue" id="btn-fetch" onclick="fetchOneDrive()" style="margin-top:0">
+        🔄 Buscar planilha do OneDrive
+      </button>
+
+      <div class="or-divider">ou</div>
+
+      <div class="alert alert-blue" style="margin-bottom:8px;font-size:12px">
+        📱 Baixe o arquivo no app OneDrive e selecione aqui
+      </div>
+      <button class="btn btn-gray" onclick="document.getElementById('file-pick').click()" style="margin-top:0">
+        📂 Selecionar arquivo manualmente
+      </button>
+      <input id="file-pick" type="file" accept=".xlsx,.xls" class="hidden" onchange="handleFilePick(event)"/>
+
+      <p class="settings-link" onclick="showSetup()">⚙ Alterar configurações</p>
+    </div>
+
+    <!-- Dias -->
+    <div id="days-card" class="card hidden">
+      <div class="card-title"><span class="badge">02</span> Ajustar Programação</div>
+      <div id="days-list"></div>
+    </div>
+
+    <!-- Gerar -->
+    <div id="gen-card" class="card hidden">
+      <div class="card-title"><span class="badge">03</span> Gerar Mensagem</div>
+      <button class="btn btn-blue" id="btn-gen" onclick="buildMsg()">✦ Gerar Mensagem</button>
+    </div>
+
+    <!-- Mensagem -->
+    <div id="msg-card" class="card hidden">
+      <div class="card-title"><span class="badge">04</span> Mensagem — edite se necessário</div>
+      <textarea id="msg-txt"></textarea>
+      <button class="btn btn-green" onclick="openWA()">📱 Abrir no WhatsApp</button>
+      <button class="btn btn-outline" id="btn-copy" onclick="copyMsg()">📋 Copiar mensagem</button>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+let days = [];
+
+function saveConfig() {
+  const url  = document.getElementById('cfg-url').value.trim();
+  const nome = document.getElementById('cfg-nome').value.trim() || 'Luciana';
+  const tel  = document.getElementById('cfg-tel').value.trim();
+  if (!url) { alert('Cole o link do OneDrive primeiro.'); return; }
+  localStorage.setItem('od_url', url);
+  localStorage.setItem('od_nome', nome);
+  localStorage.setItem('od_tel', tel);
+  showMain();
+}
+
+function loadConfig() {
+  document.getElementById('cfg-url').value  = localStorage.getItem('od_url')  || '';
+  document.getElementById('cfg-nome').value = localStorage.getItem('od_nome') || 'Luciana';
+  document.getElementById('cfg-tel').value  = localStorage.getItem('od_tel')  || '';
+  return !!localStorage.getItem('od_url');
+}
+
+function showMain()  { hide('setup'); show('main'); }
+function showSetup() { show('setup'); hide('main'); loadConfig(); }
+
+function encodeForAPI(shareUrl) {
+  return 'u!' + btoa(shareUrl).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+}
+function extractShortId(shareUrl) {
+  const m = shareUrl.match(/1drv\.ms\/[^\/]+\/([^?&\s\/]+)/);
+  return m ? m[1] : null;
+}
+
+async function tryFetch(url) {
+  const resp = await fetch(url, { mode:'cors' });
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  return await resp.arrayBuffer();
+}
+
+async function fetchOneDrive() {
+  const shareUrl = localStorage.getItem('od_url') || '';
+  if (!shareUrl) { showSetup(); return; }
+
+  setBtnLoading('btn-fetch', true);
+  setStatus('loading', '⏳ Conectando ao OneDrive...');
+  hide('days-card'); hide('gen-card'); hide('msg-card');
+
+  const candidates = [];
+  const shortId = extractShortId(shareUrl);
+  if (shortId) candidates.push(`https://api.onedrive.com/v1.0/shares/${shortId}/root/content`);
+  const encoded = encodeForAPI(shareUrl);
+  candidates.push(`https://api.onedrive.com/v1.0/shares/${encoded}/root/content`);
+  if (shortId) candidates.push(`https://corsproxy.io/?https://api.onedrive.com/v1.0/shares/${shortId}/root/content`);
+  candidates.push(`https://corsproxy.io/?https://api.onedrive.com/v1.0/shares/${encoded}/root/content`);
+
+  let lastErr = '';
+  for (const url of candidates) {
+    try {
+      const buffer = await tryFetch(url);
+      processXlsx(buffer);
+      setBtnLoading('btn-fetch', false);
+      return;
+    } catch(e) { lastErr = e.message; }
+  }
+
+  setBtnLoading('btn-fetch', false);
+  setStatus('error',
+    `❌ Não foi possível baixar automaticamente (${lastErr}).<br><br>` +
+    `✅ Use <b>"Selecionar arquivo manualmente"</b> abaixo: baixe o arquivo no OneDrive e abra aqui.`
+  );
+}
+
+function handleFilePick(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  setStatus('loading', '⏳ Lendo arquivo...');
+  hide('days-card'); hide('gen-card'); hide('msg-card');
+  const reader = new FileReader();
+  reader.onload = ev => processXlsx(ev.target.result);
+  reader.readAsArrayBuffer(file);
+}
+
+function processXlsx(buffer) {
+  try {
+    const wb   = XLSX.read(buffer, { type:'array' });
+    const name = wb.SheetNames.find(n => n.toUpperCase().includes('CIRURG')) || wb.SheetNames[0];
+    const ws   = wb.Sheets[name];
+    const raw  = XLSX.utils.sheet_to_json(ws, { defval:'' });
+    const valid = raw.filter(r => r['DATA CIRURGIA'] && parseXlDate(r['DATA CIRURGIA']));
+
+    const map = {};
+    valid.forEach(r => {
+      const d = parseXlDate(r['DATA CIRURGIA']);
+      const key = d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+      if (!map[key]) map[key] = {
+        key, dateFmt: pad(d.getDate())+'/'+pad(d.getMonth()+1),
+        dia: abrevDia(r['DIA SEMANA']||''),
+        hora: fmtHora(r['HORA']),
+        local: String(r['LOCAL']||'').trim(), rows: []
+      };
+      map[key].rows.push(r);
+    });
+
+    const hoje = new Date(); hoje.setHours(0,0,0,0);
+    days = Object.values(map)
+      .filter(b => new Date(b.key) >= hoje)
+      .sort((a,b) => a.key.localeCompare(b.key))
+      .map(b => ({ ...b, total:b.rows.length,
+        sedacao: b.rows.filter(r => isSed(r['ANESTESIA'])).length,
+        incluir: true }));
+
+    const agora = new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    setStatus('ok', `✓ ${days.length} data${days.length!==1?'s':''} futuras carregadas · ${agora}`);
+    renderDays();
+  } catch(e) {
+    setStatus('error', '❌ Erro ao ler o arquivo: ' + e.message);
+  }
+}
+
+function renderDays() {
+  const list = document.getElementById('days-list');
+  list.innerHTML = '';
+
+  if (!days.length) {
+    list.innerHTML = '<p style="color:var(--mut);font-size:13px;text-align:center;padding:16px">Nenhuma cirurgia futura encontrada.</p>';
+    show('days-card'); return;
+  }
+
+  days.forEach((d, i) => {
+    const el = document.createElement('div');
+    el.className = 'day-block' + (d.incluir?'':' off');
+    el.id = 'db'+i;
+    const sedInfo = d.sedacao > 0
+      ? `<span style="background:#b4530915;color:var(--wrn);border:1px solid #b4530930;border-radius:5px;padding:3px 10px;font-size:13px;font-weight:600">${pad(d.sedacao)} c/ sedação</span>`
+      : '';
+    el.innerHTML = `
+      <div class="day-hdr">
+        <span class="day-date">*${d.dateFmt}*</span>
+        <span class="day-dia">(${d.dia})</span>
+        <button class="tog ${d.incluir?'on':'off'}" id="tog${i}" onclick="toggleDay(${i})">
+          ${d.incluir?'✓ incluir':'— excluir'}
+        </button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+        <span style="background:var(--accdim);color:var(--acc);border:1px solid #1a6fc425;border-radius:6px;padding:4px 11px;font-size:14px;font-weight:700">${pad(d.total)} cirurgia${d.total!==1?'s':''}</span>
+        ${sedInfo}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <label>Hora</label>
+          <input type="text" value="${d.hora}" oninput="upd(${i},'hora',this.value)" placeholder="13:00h"/>
+        </div>
+        <div>
+          <label>Local</label>
+          <input type="text" value="${d.local}" oninput="upd(${i},'local',this.value)" placeholder="Hospital Israelita"/>
+        </div>
+      </div>
+      <div class="prev-box" id="prev${i}">${prevLine(d)}</div>`;
+    list.appendChild(el);
+  });
+
+  show('days-card');
+  show('gen-card');
+  hide('msg-card');
+  updGenBtn();
+}
+
+function prevLine(d) {
+  const sed = d.sedacao>0
+    ? ` <span style="color:var(--wrn);font-weight:600">(${pad(d.sedacao)} c/ sedação)</span>` : '';
+  return `<span style="color:var(--acc);font-weight:700">*${d.dateFmt}*</span> (${d.dia}) ${d.hora}<br>
+          <span style="color:var(--txt);font-weight:600">${pad(d.total)} pequenas</span>${sed}<br>
+          <span style="color:var(--mut)">${d.local}</span>`;
+}
+
+function toggleDay(i) {
+  days[i].incluir = !days[i].incluir;
+  document.getElementById('db'+i).className = 'day-block'+(days[i].incluir?'':' off');
+  const t = document.getElementById('tog'+i);
+  t.className = 'tog '+(days[i].incluir?'on':'off');
+  t.textContent = days[i].incluir?'✓ incluir':'— excluir';
+  updGenBtn();
+}
+function upd(i,f,v){ days[i][f]=v; document.getElementById('prev'+i).innerHTML=prevLine(days[i]); }
+
+function updGenBtn(){
+  const n = days.filter(d=>d.incluir).length;
+  const b = document.getElementById('btn-gen');
+  b.disabled = n===0;
+  b.textContent = `✦ Gerar Mensagem · ${n} data${n!==1?'s':''}`;
+}
+
+function buildMsg(){
+  const nome = localStorage.getItem('od_nome')||'Luciana';
+  const sel  = days.filter(d=>d.incluir);
+  if (!sel.length) return;
+  let msg = `Olá, ${nome}, tudo bem?\n\nSegue a programação atualizada para você checar sua disponibilidade:\n\n`;
+  sel.forEach(d=>{
+    msg += `*${d.dateFmt}* (${d.dia}) ${d.hora}\n`;
+    const sed = d.sedacao>0 ? ` (${pad(d.sedacao)} c/ sedação)` : '';
+    msg += `${pad(d.total)} pequenas${sed}\n${d.local}\n\n`;
+  });
+  document.getElementById('msg-txt').value = msg.trimEnd();
+  show('msg-card');
+  document.getElementById('msg-card').scrollIntoView({behavior:'smooth'});
+}
+
+function openWA(){
+  const tel = localStorage.getItem('od_tel')||'';
+  const msg = document.getElementById('msg-txt').value;
+  const n   = tel.replace(/\D/g,'');
+  window.open(`https://wa.me/${n?'55'+n:''}?text=${encodeURIComponent(msg)}`,'_blank');
+}
+function copyMsg(){
+  navigator.clipboard.writeText(document.getElementById('msg-txt').value).then(()=>{
+    const b=document.getElementById('btn-copy');
+    b.textContent='✓ Copiado!';
+    setTimeout(()=>b.textContent='📋 Copiar mensagem',2200);
+  });
+}
+
+function setStatus(type,html){
+  const el=document.getElementById('fetch-status');
+  if(!html){el.innerHTML='';return;}
+  const cls={loading:'alert-blue',error:'alert-red',ok:'alert-green'}[type]||'alert-blue';
+  el.innerHTML=`<div class="alert ${cls}" style="margin-bottom:12px">${html}</div>`;
+}
+function setBtnLoading(id,on){
+  const b=document.getElementById(id);
+  b.disabled=on;
+  b.textContent=on?'⏳ Buscando...':'🔄 Buscar planilha do OneDrive';
+}
+function show(id){document.getElementById(id).classList.remove('hidden');}
+function hide(id){document.getElementById(id).classList.add('hidden');}
+function pad(n){return String(n).padStart(2,'0');}
+
+function parseXlDate(v){
+  if(!v) return null;
+  if(typeof v==='number'){try{const d=XLSX.SSF.parse_date_code(v);if(d)return new Date(d.y,d.m-1,d.d);}catch(e){}}
+  if(typeof v==='string'){const m=v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(m)return new Date(+m[3],+m[2]-1,+m[1]);const d=new Date(v);if(!isNaN(d))return d;}
+  return null;
+}
+function fmtHora(v){
+  if(!v)return'';
+  if(typeof v==='number'&&v>0&&v<1){const t=Math.round(v*1440);return pad(Math.floor(t/60))+':'+pad(t%60)+'h';}
+  const s=String(v).trim();
+  if(/^\d{1,2}:\d{2}$/.test(s))return s+'h';
+  return s;
+}
+const DIAS={SEGUNDA:'seg',TERCA:'ter',QUARTA:'qua',QUINTA:'qui',SEXTA:'sex',SABADO:'sáb',DOMINGO:'dom'};
+function abrevDia(d){
+  if(!d)return'';
+  const k=String(d).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  for(const[f,a]of Object.entries(DIAS))if(k.startsWith(f))return a;
+  return String(d).toLowerCase().substring(0,3);
+}
+function isSed(v){return v&&/sedaç|sedac|sedar|sedo/i.test(String(v));}
+
+window.onload=()=>{ if(loadConfig()) showMain(); };
+</script>
+</body>
+</html>
